@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Matrix Trilogy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: one full-bleed black stage; each scene is a centred layer that cuts or fades in turn over a canvas holding a green perspective grid */
+:root {
+  --void: #000;
+  --phosphor: #3dff6e;
+  --phosphor-dim: #1f9e45;
+  --glow: rgba(40, 255, 100, 0.55);
+  --head: #e8ffec;
+  --ink: #9dffb4;
+  --muted: #4f8f5f;
+  --mono: 'Share Tech Mono', 'Courier New', ui-monospace, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--void);
+  color: var(--phosphor);
+  font-family: var(--mono);
+  overflow: hidden;
+}
+.stage { position: fixed; inset: 0; background: var(--void); overflow: hidden; }
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.22) 2px 3px);
+}
+#grid { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(env(safe-area-inset-top, 0px) + 24px) calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+.fade { opacity: 0; transition: opacity 0.7s ease; }
+.fade.in { opacity: 1; }
+
+.glow {
+  color: var(--phosphor);
+  text-shadow: 0 0 6px var(--glow), 0 0 22px var(--glow), 0 0 48px rgba(40, 255, 100, 0.25);
+}
+
+/* Start screen */
+.years { margin: 0; font-size: 13px; letter-spacing: 0.4em; padding-left: 0.4em; color: var(--muted); }
+.logo { margin: 0; display: grid; gap: 0.25em; justify-items: center; font-weight: 400; }
+.logo .main { font-size: clamp(44px, 12vw, 160px); letter-spacing: 0.1em; padding-left: 0.1em; line-height: 1; }
+.logo .sub { font-size: clamp(16px, 3.6vw, 40px); letter-spacing: 0.9em; padding-left: 0.9em; color: var(--ink); line-height: 1; }
+
+.btn {
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--phosphor);
+  background: transparent;
+  border: 1px solid var(--phosphor);
+  padding: 14px 28px 14px calc(28px + 0.35em);
+  cursor: pointer;
+  text-shadow: 0 0 8px var(--glow);
+  box-shadow: inset 0 0 12px rgba(40, 255, 100, 0.15);
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.btn:hover { background: var(--phosphor); color: var(--void); text-shadow: none; box-shadow: 0 0 24px var(--glow); }
+.btn:focus-visible { outline: 2px solid var(--head); outline-offset: 4px; }
+.btn.small { font-size: 13px; padding: 9px 16px 9px calc(16px + 0.35em); }
+
+/* Title cards */
+.card-title {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(26px, 7vw, 92px);
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  line-height: 1.2;
+  text-wrap: balance;
+  max-width: 100%;
+}
+
+/* Loading */
+.load { width: min(520px, 100%); display: grid; gap: 14px; }
+.load-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.load-row span { min-width: 0; }
+.bar { height: 16px; border: 1px solid var(--phosphor-dim); padding: 2px; }
+.fill { height: 100%; width: 0; background: var(--phosphor); box-shadow: 0 0 12px var(--glow); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade { transition-duration: 0.2s; }
+}
+body { margin: 0; }
+</style>
+</head>
+<body>
+
+<main class="stage">
+  <canvas id="grid" hidden aria-hidden="true"></canvas>
+
+  <section id="start" class="scene" aria-label="The Matrix Trilogy">
+    <p class="years">1999 &middot; 2003 &middot; 2003</p>
+    <h1 class="logo glow">
+      <span class="main">THE MATRIX</span>
+      <span class="sub">TRILOGY</span>
+    </h1>
+    <button id="begin" class="btn" type="button">Begin</button>
+  </section>
+
+  <section id="card" class="scene fade" hidden>
+    <h2 id="card-title" class="card-title glow" aria-hidden="true"></h2>
+  </section>
+
+  <section id="loading" class="scene" hidden>
+    <div class="load">
+      <div class="load-row glow"><span>Loading</span><span id="pct">0%</span></div>
+      <div class="bar" id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="fill" id="fill"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="scene fade" hidden>
+    <h2 class="card-title glow">THE END</h2>
+    <button id="again" class="btn small" type="button">Play again</button>
+  </section>
+
+  <p id="announce" class="sr" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const scenes = { start: $('start'), card: $('card'), loading: $('loading'), end: $('end') };
+  const cardTitle = $('card-title');
+  const announceEl = $('announce');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Timings (ms)
+  const T = {
+    cardLead: 350,      // black before a title card fades in
+    cardHold: 2900,     // title card on screen (includes fade-in)
+    cardFadeOut: 800,
+    grid: 5000,
+    gridRotating: 7000,
+    loading: 4200,
+    loadingHold: 450,   // pause at 100% before the cut
+  };
+
+  // ---- Run control: every wait checks it still belongs to the current run ----
+  const CANCEL = Symbol('cancel');
+  let runId = 0;
+  const wait = (ms, id) => new Promise((resolve, reject) => {
+    setTimeout(() => (id === runId ? resolve() : reject(CANCEL)), ms);
+  });
+
+  function announce(text) { announceEl.textContent = text; }
+
+  function hideScenes() {
+    for (const el of Object.values(scenes)) {
+      el.hidden = true;
+      el.classList.remove('in');
+    }
+  }
+
+  // ---- Green grid: a flat plane of lines seen in perspective from above ----
+  const grid = (() => {
+    const canvas = $('grid');
+    const ctx = canvas.getContext('2d');
+    const N = 40;                       // grid spans -N..N cells each way
+    const CORE = 0.07;                  // line width in cells
+    const HALO = 0.26;                  // glow width in cells
+    const NEAR = 1;                     // near clip distance
+    const PITCH = 52 * Math.PI / 180;   // camera looks down this far below horizontal
+    const DIST = 10;                    // camera distance from the point it looks at
+    const FOV = 60 * Math.PI / 180;     // vertical field of view
+    const BASE_YAW = 24 * Math.PI / 180;
+    const sinP = Math.sin(PITCH), cosP = Math.cos(PITCH);
+    const camY = -DIST * cosP, camZ = DIST * sinP;
+    // Camera basis: right = (1,0,0), up = (0,sinP,cosP), forward = (0,cosP,-sinP)
+
+    let dpr = 1, w = 0, h = 0, focal = 0;
+    let yaw = BASE_YAW, spin = 0, running = false, raf = 0, prev = 0;
+
+    function size() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      focal = (h / 2) / Math.tan(FOV / 2);
+    }
+
+    // Plane point (x, y, 0) -> camera space [right, up, forward]
+    function toCam(x, y) {
+      const dy = y - camY, dz = -camZ;
+      return [x, dy * sinP + dz * cosP, dy * cosP - dz * sinP];
+    }
+
+    // Add one line (a thin quad on the plane) to the current path, clipped at the near plane
+    function addQuad(pts) {
+      const cam = pts.map((p) => toCam(p[0], p[1]));
+      const out = [];
+      for (let i = 0; i < cam.length; i++) {
+        const a = cam[i], b = cam[(i + 1) % cam.length];
+        const aIn = a[2] >= NEAR, bIn = b[2] >= NEAR;
+        if (aIn) out.push(a);
+        if (aIn !== bIn) {
+          const t = (NEAR - a[2]) / (b[2] - a[2]);
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]);
+        }
+      }
+      if (out.length < 3) return;
+      for (let k = 0; k < out.length; k++) {
+        const p = out[k];
+        const sx = w / 2 + (p[0] / p[2]) * focal;
+        const sy = h / 2 - (p[1] / p[2]) * focal;
+        if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+    }
+
+    function pass(half, style) {
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const rot = (x, y) => [x * c - y * s, x * s + y * c];
+      ctx.beginPath();
+      for (let i = -N; i <= N; i++) {
+        addQuad([rot(i - half, -N), rot(i + half, -N), rot(i + half, N), rot(i - half, N)]);
+        addQuad([rot(-N, i - half), rot(N, i - half), rot(N, i + half), rot(-N, i + half)]);
+      }
+      ctx.fillStyle = style;
+      ctx.fill('nonzero');
+    }
+
+    function draw() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pass(HALO / 2, 'rgba(40, 255, 100, 0.16)');
+      pass(CORE / 2, '#3dff6e');
+      // Far side (top of the screen) falls off into the dark
+      const g = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      g.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h * 0.6);
+    }
+
+    function frame(now) {
+      if (!running) return;
+      const dt = Math.min(now - prev, 100);
+      prev = now;
+      yaw += spin * dt / 1000;
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start(rotating) {
+      size();
+      yaw = BASE_YAW;
+      spin = rotating ? (reduceMotion ? 0.15 : 0.35) : 0;   // rad/s
+      canvas.hidden = false;
+      draw();
+      cancelAnimationFrame(raf);
+      running = rotating;
+      if (rotating) {
+        prev = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    function stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+      canvas.hidden = true;
+    }
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { if (!canvas.hidden) { size(); draw(); } }, 150);
+    });
+
+    return { start, stop };
+  })();
+
+  // ---- Title card text resolves out of random characters ----
+  const SCRAMBLE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+<>=';
+  function decode(el, text, id, ms) {
+    if (reduceMotion) { el.textContent = text; return; }
+    const t0 = performance.now();
+    const tick = () => {
+      if (id !== runId) return;
+      const t = Math.min(1, (performance.now() - t0) / ms);
+      const settled = Math.floor(t * text.length);
+      let s = '';
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        s += (c === ' ' || i < settled) ? c : SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0];
+      }
+      el.textContent = s;
+      if (t < 1) setTimeout(tick, 45);
+      else el.textContent = text;
+    };
+    tick();
+  }
+
+  // ---- Scenes ----
+  async function titleCard(text, id) {
+    grid.stop();
+    hideScenes();
+    cardTitle.textContent = '';
+    scenes.card.hidden = false;
+    await wait(T.cardLead, id);
+    announce(text);
+    decode(cardTitle, text, id, 1100);
+    scenes.card.classList.add('in');
+    await wait(T.cardHold, id);
+    scenes.card.classList.remove('in');
+    await wait(T.cardFadeOut, id);
+    scenes.card.hidden = true;
+  }
+
+  async function gridScene(id, rotating, ms) {
+    hideScenes();
+    grid.start(rotating);
+    await wait(ms, id);
+  }
+
+  function setProgress(p) {
+    $('fill').style.width = p + '%';
+    $('pct').textContent = p + '%';
+    $('bar').setAttribute('aria-valuenow', String(p));
+  }
+
+  async function loading(id) {
+    grid.stop();
+    hideScenes();
+    setProgress(0);
+    scenes.loading.hidden = false;
+    announce('Loading');
+    await new Promise((resolve, reject) => {
+      const t0 = performance.now();
+      const tick = (now) => {
+        if (id !== runId) return reject(CANCEL);
+        const t = Math.min(1, (now - t0) / T.loading);
+        // Uneven but always-forward progress: t + 0.04 sin(6 pi t) has a positive slope everywhere
+        const f = Math.min(1, Math.max(0, t + 0.04 * Math.sin(6 * Math.PI * t)));
+        setProgress(t >= 1 ? 100 : Math.floor(f * 100));
+        if (t < 1) requestAnimationFrame(tick);
+        else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    await wait(T.loadingHold, id);
+  }
+
+  function theEnd() {
+    grid.stop();
+    hideScenes();
+    scenes.end.hidden = false;
+    void scenes.end.offsetWidth;          // commit the hidden-to-shown change so the fade runs
+    scenes.end.classList.add('in');
+    announce('The End');
+    $('again').focus({ preventScroll: true });
+  }
+
+  const fontReady = Promise.race([
+    document.fonts ? document.fonts.load("18px 'Share Tech Mono'").catch(() => {}) : Promise.resolve(),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
+
+  async function play() {
+    const id = ++runId;
+    hideScenes();
+    try {
+      await fontReady;
+      await titleCard('THE MATRIX', id);
+      await gridScene(id, false, T.grid);
+      await titleCard('THE MATRIX RELOADED', id);
+      await loading(id);
+      await gridScene(id, false, T.grid);
+      await titleCard('THE MATRIX REVOLUTIONS', id);
+      await gridScene(id, true, T.gridRotating);
+      theEnd();
+    } catch (err) {
+      if (err !== CANCEL) throw err;
+    }
+  }
+
+  $('begin').addEventListener('click', play);
+  $('again').addEventListener('click', play);
+})();
+</script>
+</body>
+</html>
